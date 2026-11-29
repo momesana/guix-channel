@@ -21,10 +21,10 @@
 (define (library? package)
   (any (cut string-prefix? <> (package-name package)) '("go-" "rust-")))
 
-(define* (packages #:optional (directory channel))
+(define* (packages #:optional (directory channel) #:key libraries?)
   (sort (fold-module-public-variables
          (lambda (object result)
-           (if (and (package? object) (not (library? object)))
+           (if (and (package? object) (or libraries? (not (library? object))))
                (cons object result)
                result))
          '()

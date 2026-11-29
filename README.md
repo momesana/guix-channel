@@ -69,6 +69,25 @@ minor and green for a patch release. kubectl stays on its minor version.
 It also shows the Guix and nonguix versions, in bold once they are as new
 as ours.
 
+`etc/update-packages` fills in the hashes after a version change, for every
+package (libraries included) whose source differs from the last commit and
+for the packages named on the command line. With `--latest` it first moves
+the packages (all, or the ones named) to the release that
+`etc/check-updates` shows. It builds nothing:
+
+    etc/update-packages --latest
+    guix build -L . brave telegram-desktop
+
+It checks each download against what upstream publishes. For Brave, Signal
+and Element that is the signed index of their apt repository, whose signing
+keys are pinned by fingerprint in the script; for the others, a checksum
+file in the release, which comes from the same server and so only catches a
+broken download. Git sources are taken as their tag or commit names them.
+For Telegram it fills in only the main source hash and reminds you of the
+rest: the submodule pins, and the Rust sources and patches that
+`Telegram/build/prepare/prepare.py` names, which need a human look with
+every release.
+
 Each module `(momesana packages NAME)` is the file
 `momesana/packages/NAME.scm`. The sections below are named after them.
 

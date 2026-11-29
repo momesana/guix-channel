@@ -1,0 +1,535 @@
+#!/bin/sh
+# -*- mode: scheme -*-
+# Fill in the hashes of the channel's packages after a version change.
+#
+#   etc/update-packages                    every package whose source changed
+#                                          since the last commit
+#   etc/update-packages PACKAGE...         ... and PACKAGE
+#   etc/update-packages --latest [PACKAGE...]
+#                                          first move PACKAGE (default: every
+#                                          package) to the release that
+#                                          etc/check-updates shows
+#
+# Downloads are checked against what upstream publishes: the signed index of
+# an apt repository, or a checksum file next to the download (which comes from
+# the same server, so it only catches a broken download).  Git sources are
+# taken as their tag or commit names them.  Telegram's submodules are left to a
+# human; the script says so.  It does not build anything.  The hashes it
+# computes are kept in ~/.cache/momesana/update-packages, so that a rerun
+# skips them.
+exec guix repl -L "$(dirname "$(realpath "$0")")/.." -- "$0" "$@"
+!#
+
+(use-modules (guix packages)
+             (guix git)
+             (guix git-download)
+             (guix download)
+             (guix store)
+             (guix base16)
+             (guix base32)
+             (guix openpgp)
+             (guix http-client)
+             (guix utils)
+             ((guix build utils) #:select (mkdir-p))
+             (gcrypt hash)
+             (json)
+             (ice-9 format)
+             (ice-9 ftw)
+             (ice-9 match)
+             (ice-9 popen)
+             (ice-9 regex)
+             (ice-9 textual-ports)
+             (rnrs bytevectors)
+             ((rnrs io ports) #:select (get-bytevector-all
+                                        open-bytevector-input-port))
+             (srfi srfi-1)
+             (srfi srfi-26)
+             (web uri))
+
+(define script (canonicalize-path (car (command-line))))
+(define channel (dirname (dirname script)))
+
+(load (string-append channel "/etc/upstream"))
+
+(define (die fmt . args)
+  (apply format (current-error-port)
+         (string-append "update-packages: " fmt "~%") args)
+  (exit 1))
+
+;; Steps left to a human, printed at the end.
+(define manual '())
+
+(define (manual! fmt . args)
+  (set! manual (cons (apply format #f fmt args) manual)))
+
+
+;;;
+;;; Editing the modules.
+;;;
+
+(define (module-files)
+  (map (cut string-append channel "/momesana/packages/" <>)
+       (scandir (string-append channel "/momesana/packages")
+                (cut string-suffix? ".scm" <>))))
+
+(define (read-file file) (call-with-input-file file get-string-all))
+
+(define (write-file file text)
+  (call-with-output-file file (cut put-string <> text)))
+
+(define (replace-literal! old new)
+  "Replace the string literal OLD, which must occur exactly once in the
+channel's modules, with NEW."
+  (let* ((old* (string-append "\"" old "\""))
+         (hits (filter-map (lambda (file)
+                             (let ((text (read-file file)))
+                               (match (occurrences old* text)
+                                 (0 #f)
+                                 (n (list file text n)))))
+                           (module-files))))
+    (match hits
+      (((file text 1))
+       (write-file file (regexp-substitute/global
+                         #f (regexp-quote old*) text
+                         'pre (string-append "\"" new "\"") 'post)))
+      (() (die "~s not found in the modules" old))
+      (_ (die "~s occurs more than once in the modules" old)))))
+
+(define (occurrences needle text)
+  (let loop ((start 0) (n 0))
+    (match (string-contains text needle start)
+      (#f n)
+      (index (loop (+ index 1) (+ n 1))))))
+
+(define (set-version! package new)
+  "Write NEW as the version of PACKAGE: in its own (version \"...\") field,
+or in the definition of the variable that field names.  Return #f if PACKAGE
+has no version field."
+  (let* ((location (package-location package))
+         (file (string-append channel "/" (location-file location)))
+         (lines (list->vector (string-split (read-file file) #\newline)))
+         (start (- (location-line location) 1))
+         (end (or (find (lambda (i) (string-prefix? "(" (vector-ref lines i)))
+                        (iota (- (vector-length lines) start 1) (+ start 1)))
+                  (vector-length lines)))
+         (form (iota (- end start) start))
+         (old (string-append "\"" (package-version package) "\""))
+         (new (string-append "\"" new "\"")))
+    (define (rewrite! rx range)
+      (let ((i (find (lambda (i) (string-match rx (vector-ref lines i)))
+                     range)))
+        (and i
+             (begin
+               (vector-set! lines i
+                            (regexp-substitute/global
+                             #f (regexp-quote old) (vector-ref lines i)
+                             'pre new 'post))
+               #t))))
+    (match (any (lambda (i)
+                  (string-match "\\(version ([^ )]+)\\)" (vector-ref lines i)))
+                form)
+      (#f #f)
+      (field
+       (let ((value (match:substring field 1)))
+         (unless (if (string=? value old)
+                     (rewrite! (regexp-quote (match:substring field 0)) form)
+                     (or (rewrite! (string-append "^\\(define "
+                                                  (regexp-quote value) " "
+                                                  (regexp-quote old) "\\)")
+                                   (iota (vector-length lines)))
+                         ;; Another package sharing the variable moved it.
+                         (string-contains (read-file file)
+                                          (string-append "(define " value " "
+                                                         new ")"))))
+           (die "cannot set the version of ~a in ~a"
+                (package-name package) file)))
+       (write-file file (string-join (vector->list lines) "\n"))
+       #t))))
+
+
+;;;
+;;; Moving packages to their newest release.
+;;;
+
+(define (release package spec)
+  "Return the release PACKAGE may move to, or #f."
+  (catch #t
+    (lambda ()
+      (call-with-values (lambda () (wanted-release package spec))
+        (lambda (wanted . _) wanted)))
+    (lambda (key . args)
+      (format (current-error-port) "~a: cannot look up releases: ~a ~s~%"
+              (package-name package) key args)
+      #f)))
+
+(define (move-to-latest! names)
+  (let ((moved
+         (filter-map
+          (lambda (package)
+            (and (or (null? names) (member (package-name package) names))
+                 (and=> (upstream package)
+                        (lambda (spec)
+                          (let ((wanted (release package spec))
+                                (current (package-version package)))
+                            (and wanted (version>? wanted current)
+                                 (begin
+                                   (if (set-version! package wanted)
+                                       (format #t "~a ~a -> ~a~%"
+                                               (package-name package) current
+                                               wanted)
+                                       (format #t "~a ~a -> ~a: left alone, \
+its version is inherited~%" (package-name package) current wanted))
+                                   #t)))))))
+          (packages))))
+    (when (null? moved)
+      (format #t "No newer releases.~%"))))
+
+
+;;;
+;;; Downloading and checking sources.
+;;;
+
+(define (fetch url)
+  (let* ((port (http-fetch (string->uri url)
+                           #:log-port (%make-void-port "w")))
+         (data (get-bytevector-all port)))
+    (close-port port)
+    data))
+
+(define (fetch-text url) (utf8->string (fetch url)))
+
+(define (hex bytevector) (bytevector->base16-string bytevector))
+
+;; Keys that may sign each apt repository's index, by fingerprint; the
+;; repository's keyring holds them.  A new key needs a human look.
+(define %apt-keys
+  `(("https://brave-browser-apt-release.s3.brave.com/dists/stable"
+     "https://brave-browser-apt-release.s3.brave.com/brave-browser-archive-keyring.gpg"
+     "47D32A74E9A9E013A4B4926C68D513D36A73CD96"
+     "B2A3DCA350E67256740DF904DE4EC67BE4B0DCA0"
+     "DBF1A116C220B8C7164F98230686B78420038257")
+    ("https://updates.signal.org/desktop/apt/dists/xenial"
+     "https://updates.signal.org/desktop/apt/keys.asc"
+     "DBA36B5181D0C816F630E889D980A17457F6FB06")
+    ("https://packages.element.io/debian/dists/default"
+     "https://packages.element.io/debian/element-io-archive-keyring.gpg"
+     "75741890063E5E9A46135D01C2850B265AC085BD")))
+
+(define (read-keyring data)
+  (get-openpgp-keyring
+   (open-bytevector-input-port
+    (if (= (bytevector-u8-ref data 0) (char->integer #\-))
+        (read-radix-64 (open-bytevector-input-port data))
+        data))))
+
+(define (signed-release distribution)
+  "Return the Release file of DISTRIBUTION after checking its signature."
+  (match (assoc-ref %apt-keys distribution)
+    (#f (die "no signing keys known for ~a" distribution))
+    ((keyring-url . fingerprints)
+     (let ((release (fetch (string-append distribution "/Release")))
+           (signature (get-openpgp-detached-signature/ascii
+                       (open-bytevector-input-port
+                        (fetch (string-append distribution "/Release.gpg"))))))
+       (call-with-values
+           (lambda ()
+             (verify-openpgp-signature signature
+                                       (read-keyring (fetch keyring-url))
+                                       (open-bytevector-input-port release)))
+         (lambda (status key)
+           (unless (eq? status 'good-signature)
+             (die "~a/Release: ~a" distribution status))
+           (let ((fingerprint (string-upcase
+                               (hex (openpgp-public-key-fingerprint key)))))
+             (unless (member fingerprint fingerprints)
+               (die "~a/Release is signed by ~a, which is not pinned"
+                    distribution fingerprint)))
+           (utf8->string release)))))))
+
+(define (sha256-field text path)
+  "Return the SHA256 of PATH listed in the Release file TEXT."
+  (let loop ((lines (string-split text #\newline)) (in-sha256? #f))
+    (match lines
+      (() #f)
+      ((line . rest)
+       (cond ((string=? line "SHA256:") (loop rest #t))
+             ((not (string-prefix? " " line)) (loop rest #f))
+             ((and in-sha256? (string-tokenize line))
+              => (match-lambda
+                   ((sum _ (? (cut string=? <> path))) sum)
+                   (_ (loop rest #t))))
+             (else (loop rest in-sha256?)))))))
+
+(define (apt-sha256 distribution name version)
+  "Return the SHA256 of version VERSION of package NAME in DISTRIBUTION,
+following the signed Release file through the package index."
+  (let* ((release (signed-release distribution))
+         (index (fetch (apt-index-url distribution)))
+         (wanted (sha256-field release "main/binary-amd64/Packages")))
+    (unless (and wanted (string=? wanted (hex (sha256 index))))
+      (die "~a: the package index does not match the signed Release file"
+           distribution))
+    (any (lambda (stanza)
+           (let ((fields (filter-map
+                          (lambda (line)
+                            (match (string-index line #\:)
+                              (#f #f)
+                              (i (cons (string-take line i)
+                                       (string-trim (string-drop line (+ i 1)))))))
+                          (string-split stanza #\newline))))
+             (and (equal? (assoc-ref fields "Package") name)
+                  (equal? (assoc-ref fields "Version") version)
+                  (assoc-ref fields "SHA256"))))
+         (string-split-at (utf8->string index) "\n\n"))))
+
+(define (string-split-at text separator)
+  (let loop ((start 0) (parts '()))
+    (match (string-contains text separator start)
+      (#f (reverse (cons (substring text start) parts)))
+      (index (loop (+ index (string-length separator))
+                   (cons (substring text start index) parts))))))
+
+(define github-release-rx
+  (make-regexp "^https://github\\.com/([^/]+)/([^/]+)/releases/download/\
+([^/]+)/([^/]+)$"))
+
+(define checksum-file-rx
+  (make-regexp "^(.*[_-])?(checksums|sha256sums?)(\\.txt|\\.sha256)?$"
+               regexp/icase))
+
+(define (checksum-files url)
+  "Return the URLs of files that may list the SHA256 of URL, or #f if the
+GitHub release cannot be listed."
+  (define (sibling? name)
+    (member name (list (string-append (basename url) ".sha256")
+                       (string-append (basename url) ".sha256sum"))))
+  (match (regexp-exec github-release-rx url)
+    (#f (list (string-append url ".sha256")
+              (string-append url ".sha256sum")))
+    (m
+     (match (false-if-exception
+             (fetch-text
+              (format #f "https://api.github.com/repos/~a/~a/releases/tags/~a"
+                      (match:substring m 1) (match:substring m 2)
+                      (match:substring m 3))))
+       (#f #f)
+       (json
+        (filter-map (lambda (asset)
+                      (let ((name (assoc-ref asset "name")))
+                        (and (or (regexp-exec checksum-file-rx name)
+                                 (sibling? name))
+                             (assoc-ref asset "browser_download_url"))))
+                    (vector->list
+                     (assoc-ref (json-string->scm json) "assets"))))))))
+
+(define (listed-sha256 text file)
+  "Return the SHA256 that the checksum file TEXT lists for FILE, if any."
+  (any (lambda (line)
+         (match (string-tokenize (string-downcase line))
+           ((sum) (and (= (string-length sum) 64) sum))
+           ((sum name)
+            (and (string=? (string-trim name (char-set #\* #\. #\/))
+                           (string-downcase file))
+                 sum))
+           (_ #f)))
+       (string-split text #\newline)))
+
+(define (check-download package url sum)
+  "Check SUM, the hex SHA256 of what URL gave, against what upstream
+publishes; return how it was checked."
+  (define (mismatch where)
+    (die "~a: the download does not match ~a" url where))
+  (match (upstream package)
+    (('apt distribution name)
+     (match (apt-sha256 distribution name (package-version package))
+       ;; Element's index lists only its newest release.
+       (#f (format #f "unchecked: ~a is not in the apt index"
+                   (package-version package)))
+       ((? (cut string=? <> sum)) "signed apt repository")
+       (_ (mismatch distribution))))
+    (_
+     (match (checksum-files url)
+       (#f "unchecked: cannot list the GitHub release")
+       (candidates
+        (or (any (lambda (checksums)
+                   (match (false-if-exception (fetch-text checksums))
+                     (#f #f)
+                     (text
+                      (match (listed-sha256 text (basename url))
+                        (#f #f)
+                        ((? (cut string=? <> sum)) (basename checksums))
+                        (_ (mismatch checksums))))))
+                 candidates)
+            "unchecked: upstream publishes no checksum"))))))
+
+(define (origin-base32 origin)
+  (bytevector->nix-base32-string (content-hash-value (origin-hash origin))))
+
+(define (git-ref commit)
+  `(tag-or-commit . ,commit))
+
+(define (git-hash url commit recursive?)
+  (with-store store
+    (query-path-hash store
+                     (latest-repository-commit store url
+                                               #:ref (git-ref commit)
+                                               #:recursive? recursive?))))
+
+(define (source-hash package origin)
+  "Return the nix-base32 hash of ORIGIN's content and how it was checked."
+  (match (origin-uri origin)
+    ((? git-reference? ref)
+     (values (bytevector->nix-base32-string
+              (git-hash (git-reference-url ref) (git-reference-commit ref)
+                        (git-reference-recursive? ref)))
+             "git"))
+    ((or (? string? url) (url . _))
+     (let* ((file (with-store store
+                    (download-to-store store url
+                                       (origin-actual-file-name origin))))
+            (sum (if file
+                     (file-sha256 file)
+                     (die "cannot download ~a" url))))
+       (values (bytevector->nix-base32-string sum)
+               (check-download package url (hex sum)))))))
+
+;; Hashes replaced so far; packages that inherit a source share its hash.
+(define replaced (make-hash-table))
+
+(define (update-hash! package origin)
+  (let ((old (origin-base32 origin)))
+    (match (hash-ref replaced old)
+      (#f
+       (call-with-values (lambda () (source-hash package origin))
+         (lambda (new how)
+           (format #t "  ~a~a (~a)~%" (if (string=? old new) "unchanged " "")
+                   new how)
+           (record-hash! origin new)
+           (unless (string=? old new)
+             (replace-literal! old new)
+             (hash-set! replaced old new)))))
+      (new
+       (format #t "  ~a (same source as above)~%" new)))))
+
+
+;; What a version change of these packages needs beyond the source hash.
+(define %manual-steps
+  '(("telegram-desktop"
+     . "telegram: update the submodule pins in %telegram-submodules to those
+    at the new tag (git ls-tree -r vVERSION), with their hashes; check
+    Telegram/build/prepare/prepare.py for the tlottie, wallet-engine and
+    desktop-app/patches commits tdesktop-rust uses")))
+
+
+;;;
+;;; Which packages changed.
+;;;
+
+(define (source-key package)
+  "Return PACKAGE's version, source URI and source hash."
+  (let ((source (package-source package)))
+    (list (package-version package)
+          (and (origin? source) (source-uri source))
+          (and (origin? source) (origin-base32 source)))))
+
+;; The hash this script computed for each source URI, so that a rerun can
+;; skip what it already filled in.  The store cannot tell: a source whose
+;; file name has no version (kubectl) keeps its store path across versions.
+(define %hashes-file
+  (string-append (or (getenv "XDG_CACHE_HOME")
+                     (string-append (getenv "HOME") "/.cache"))
+                 "/momesana/update-packages"))
+
+(define (computed-hashes)
+  (match (false-if-exception (call-with-input-file %hashes-file read))
+    ((? list? table) table)
+    (_ '())))
+
+(define (record-hash! origin hash)
+  (let ((table (acons (source-uri origin) hash
+                      (alist-delete (source-uri origin) (computed-hashes)))))
+    (mkdir-p (dirname %hashes-file))
+    (call-with-output-file %hashes-file (cut write table <>))))
+
+(define (source-uri origin)
+  (object->string (origin-uri origin)))
+
+(define (filled? origin)
+  "Return true if this script computed ORIGIN's hash for its URI."
+  (equal? (assoc-ref (computed-hashes) (source-uri origin))
+          (origin-base32 origin)))
+
+(define (needs-update? package committed)
+  "Return true if PACKAGE's source hash may be stale: neither the one at HEAD,
+COMMITTED being PACKAGE's key there, nor one this script computed for the
+source.  Packages with manual steps count whenever their source changed."
+  (match (list (source-key package) (or committed '(#f #f #f)))
+    (((version uri hash) (version* uri* hash*))
+     (let ((changed? (not (and (equal? version version*)
+                               (equal? uri uri*)))))
+       (or (and changed? (assoc-ref %manual-steps (package-name package)))
+           (not (or (and (not changed?) (equal? hash hash*))
+                    (filled? (package-source package)))))))))
+
+(define (committed-sources)
+  "Return the version, source URI and hash of each package at HEAD, by
+name."
+  (let ((directory (mkdtemp (string-append (or (getenv "TMPDIR") "/tmp")
+                                           "/update-packages-XXXXXX"))))
+    (dynamic-wind
+      (const #t)
+      (lambda ()
+        (unless (zero? (system (format #f "git -C ~s archive HEAD momesana \
+| tar -x -C ~s" channel directory)))
+          (die "cannot extract HEAD"))
+        (let* ((port (open-pipe* OPEN_READ "guix" "repl" "-L" directory "--"
+                                 script "--sources" directory))
+               (table (read port)))
+          (unless (zero? (status:exit-val (close-pipe port)))
+            (die "cannot load the modules at HEAD"))
+          table))
+      (lambda ()
+        (system* "rm" "-rf" directory)))))
+
+(define (update-hashes! names)
+  (let* ((committed (committed-sources))
+         (all (packages channel #:libraries? #t))
+         (unknown (lset-difference string=? names (map package-name all)))
+         (targets (filter (lambda (package)
+                            (let ((name (package-name package)))
+                              (and (origin? (package-source package))
+                                   (or (member name names)
+                                       (needs-update?
+                                        package (assoc-ref committed name))))))
+                          all)))
+    (unless (null? unknown)
+      (die "unknown package: ~a" (string-join unknown ", ")))
+    (when (null? targets)
+      (format #t "No package needs new hashes.~%")
+      (exit 0))
+    (for-each (lambda (package)
+                (let ((name (package-name package)))
+                  (format #t "~a ~a~%" name (package-version package))
+                  (update-hash! package (package-source package))
+                  (and=> (assoc-ref %manual-steps name) manual!)))
+              targets)
+    (unless (zero? (system* (string-append channel "/etc/update-readme")))
+      (die "etc/update-readme failed"))
+    (unless (null? manual)
+      (format #t "~%Left to do by hand:~%")
+      (for-each (cut format #t "  ~a~%" <>) (reverse manual)))
+    (format #t "~%To build: guix build -L ~a ~a~%" channel
+            (string-join (map package-name targets)))
+    (exit (if (null? manual) 0 1))))
+
+(match (cdr (command-line))
+  (("--sources" directory)
+   (write (map (lambda (package)
+                 (cons (package-name package) (source-key package)))
+               (packages directory #:libraries? #t))))
+  (("--latest" . names)
+   (move-to-latest! names)
+   ;; Load the edited modules afresh.
+   (apply execlp "guix" "guix" "repl" "-L" channel "--" script names))
+  (names
+   (update-hashes! names)))
