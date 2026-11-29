@@ -105,16 +105,8 @@ Go libraries they need beyond Guix's are in
 nonguix's `chromium-binary-build-system`, like nonguix's
 `google-chrome-stable`.
 
-Brave publishes a stable release about every five days. To update:
-
-    etc/update-brave            # update brave.scm and build it
-    etc/update-brave --commit   # ... and commit the update (signed)
-
-It takes the newest version from Brave's stable apt repository and checks
-the chain from Brave's signing keys (pinned by fingerprint in the script)
-through the signed `InRelease` and the package index to the `.deb`. If
-Brave's keyring changes, it stops: check the new key, then update the
-fingerprints.
+Brave publishes a stable release about every five days;
+`etc/update-packages --latest brave` updates it.
 
 ## [telegram](momesana/packages/telegram.scm)
 
