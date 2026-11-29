@@ -15,126 +15,18 @@ exec guix repl -L "$(dirname "$(realpath "$0")")/.." -- "$0" "$@"
 
 (use-modules (gnu packages)
              (guix packages)
-             (guix discovery)
-             (guix git)
-             (guix git-download)
-             (guix http-client)
              (guix utils)
              (ice-9 format)
              (ice-9 match)
-             (ice-9 regex)
-             (ice-9 textual-ports)
              (srfi srfi-1)
-             (srfi srfi-26)
-             (web uri))
+             (srfi srfi-26))
 
 (define channel
   (dirname (dirname (canonicalize-path (car (command-line))))))
 
+(load (string-append channel "/etc/upstream"))
+
 (define all? (member "--all" (cdr (command-line))))
-
-(define (library? package)
-  (any (cut string-prefix? <> (package-name package)) '("go-" "rust-")))
-
-(define (packages)
-  (sort (fold-module-public-variables
-         (lambda (object result)
-           (if (and (package? object) (not (library? object)))
-               (cons object result)
-               result))
-         '()
-         (all-modules `((,channel . "momesana/packages"))
-                      #:warn (const #f)))
-        (lambda (a b) (string<? (package-name a) (package-name b)))))
-
-;; Where to look when the package's source does not say.
-(define %upstreams
-  `(("brave"
-     apt "https://brave-browser-apt-release.s3.brave.com/dists/stable/main/binary-amd64/Packages"
-     "brave-browser")
-    ("signal-desktop"
-     apt "https://updates.signal.org/desktop/apt/dists/xenial/main/binary-amd64/Packages"
-     "signal-desktop")
-    ("element-desktop"
-     apt "https://packages.element.io/debian/dists/default/main/binary-amd64/Packages"
-     "element-desktop")
-    ("kubectl" git "https://github.com/kubernetes/kubernetes")
-    ("kubernetes-helm" git "https://github.com/helm/helm")))
-
-;; Packages that stay on their current major.minor release.  kubectl
-;; follows the homelab cluster's minor version.
-(define %pinned-minor '("kubectl"))
-
-(define (forge-repository url)
-  (let* ((url (if (string? url) url ""))
-         (url (match (string-contains url "/-/")
-                (#f url)
-                (index (string-take url index))))
-         (m (or (string-match "^https://github\\.com/[^/]+/[^/]+" url)
-                (string-match "^https://gitlab\\.com/[^/]+(/[^/]+)+" url))))
-    (and m
-         (let ((repository (match:substring m)))
-           (if (string-suffix? ".git" repository)
-               (string-drop-right repository 4)
-               repository)))))
-
-(define (upstream package)
-  (or (assoc-ref %upstreams (package-name package))
-      (let ((source (package-source package)))
-        (match (and (origin? source) (origin-uri source))
-          ((? git-reference? ref) (list 'git (git-reference-url ref)))
-          (uri
-           (let ((repository
-                  (or (forge-repository
-                       (match uri ((first . _) first) (_ uri)))
-                      (forge-repository (package-home-page package)))))
-             (and repository (list 'git repository))))))))
-
-(define stable-version-rx
-  (make-regexp "^([A-Za-z_-]*-)?v?([0-9]+(\\.[0-9]+)+)(-[0-9]+)?$"))
-
-(define (git-versions url)
-  (filter-map (lambda (ref)
-                (and=> (regexp-exec stable-version-rx
-                                    (string-drop ref (string-length
-                                                      "refs/tags/")))
-                       (cut match:substring <> 2)))
-              (remote-refs url #:tags? #t)))
-
-(define (apt-versions url name)
-  (let* ((port (http-fetch (string->uri url)))
-         (text (get-string-all port)))
-    (close-port port)
-    (let loop ((lines (string-split text #\newline))
-               (package #f)
-               (versions '()))
-      (match lines
-        (() versions)
-        ((line . rest)
-         (cond ((string-prefix? "Package: " line)
-                (loop rest (string-drop line 9) versions))
-               ((and (string-prefix? "Version: " line)
-                     (equal? package name)
-                     (regexp-exec stable-version-rx (string-drop line 9)))
-                => (lambda (m)
-                     (loop rest package (cons (match:substring m 2) versions))))
-               (else (loop rest package versions))))))))
-
-(define cache (make-hash-table))
-
-(define (upstream-versions spec)
-  (or (hash-ref cache spec)
-      (let ((versions (match spec
-                        (('git url) (git-versions url))
-                        (('apt url name) (apt-versions url name)))))
-        (hash-set! cache spec versions)
-        versions)))
-
-(define (newest versions)
-  (reduce (lambda (a b) (if (version>? a b) a b)) #f versions))
-
-(define (same-minor? current version)
-  (equal? (version-major+minor current) (version-major+minor version)))
 
 ;; The first component that differs, and how big the update is.
 (define (difference current latest)
@@ -196,19 +88,12 @@ exec guix repl -L "$(dirname "$(realpath "$0")")/.." -- "$0" "$@"
              (match (upstream package)
                (#f (list 'unknown "no upstream known"))
                (spec
-                (let* ((versions (upstream-versions spec))
-                       (latest (newest versions))
-                       (pinned? (member name %pinned-minor))
-                       (wanted (if pinned?
-                                   (newest (filter (cut same-minor? current <>)
-                                                   versions))
-                                   latest))
-                       (note (and pinned? latest (version>? latest wanted)
-                                  latest)))
-                  (cond ((not wanted) (list 'unknown "no release found"))
-                        ((version>? wanted current)
-                         (list 'outdated wanted note))
-                        (else (list 'current wanted note)))))))
+                (call-with-values (lambda () (wanted-release package spec))
+                  (lambda (wanted note)
+                    (cond ((not wanted) (list 'unknown "no release found"))
+                          ((version>? wanted current)
+                           (list 'outdated wanted note))
+                          (else (list 'current wanted note))))))))
            (lambda (key . args)
              (list 'unknown (format #f "~a: ~s" key args)))))))))
 
