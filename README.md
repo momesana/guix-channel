@@ -45,6 +45,7 @@ checkout's top directory:
 | [dux-files](#dms) | 2.1.2 | Expat | File manager for the Dux desktop | [duxlabs-dev/dux-files](https://github.com/duxlabs-dev/dux-files) |
 | [element-desktop](#messaging) | 1.12.36 | ASL 2.0 | Matrix collaboration client for desktop | [element.io](https://element.io/) |
 | [fluxcd](#fluxcd) | 2.10.1 | ASL 2.0 | Command-line tool for Flux, the GitOps toolkit for Kubernetes | [fluxcd.io](https://fluxcd.io) |
+| [glow](#glow) | 3.0.0 | Expat | Render Markdown on the command line | [charmbracelet/glow](https://github.com/charmbracelet/glow) |
 | [k9s](#kubernetes) | 0.51.0 | ASL 2.0 | Terminal user interface for Kubernetes clusters | [k9scli.io](https://k9scli.io) |
 | [kubectl](#kubernetes) | 1.36.7 | ASL 2.0 | Command-line tool for Kubernetes | [kubernetes.io](https://kubernetes.io) |
 | [kubernetes-helm](#kubernetes) | 4.3.2 | ASL 2.0 | Package manager for Kubernetes | [helm.sh](https://helm.sh) |
@@ -98,6 +99,12 @@ Dux Shell (formerly DankMaterialShell): the `dms` Go CLI and
 `share/dms/quickshell`. Also `dux-files`, the Dux Files file manager. The
 Go libraries they need beyond Guix's are in
 [golang](momesana/packages/golang.scm).
+
+## [glow](momesana/packages/glow.scm)
+
+Glow, a Markdown reader for the terminal, with its man page and bash, zsh
+and fish completions. Glamour 2 and the other libraries it needs beyond
+Guix's are in [golang](momesana/packages/golang.scm).
 
 ## [brave](momesana/packages/brave.scm)
 

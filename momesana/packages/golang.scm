@@ -11,8 +11,8 @@
   #:use-module (gnu packages golang-web)
   #:use-module (gnu packages golang-xyz))
 
-;; Go libraries needed by the dms command-line tool that Guix does not
-;; package, or packages in a version that is too old.  They were generated
+;; Go libraries needed by the dms command-line tool and glow that Guix does
+;; not package, or packages in a version that is too old.  They were generated
 ;; with "guix import go -r" and then adjusted: names carry the module's major
 ;; version, libraries without Go files at their repository root skip the
 ;; build phase, and tests that need the network, a local time zone or data
@@ -423,3 +423,146 @@ syntax highlighted HTML, ANSI- coloured text, etc.")
        (file-name (git-file-name "go-github-com-nwaples-rardecode-v2" version))
        (sha256
         (base32 "177s0qnchp2i092wq2vdr2hfvygj6fqb8r9widf565ndrligmsjj"))))))
+
+(define-public go-charm-land-glamour-v2
+  (package
+    (name "go-charm-land-glamour-v2")
+    (version "2.0.1")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/charmbracelet/glamour")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "00szf25gbrzsacq7q1v247m2j7zgh4xl5q066fm7yc4vbwf3ihnv"))
+       ;; A separate module with its own go.mod.
+       (modules '((guix build utils)))
+       (snippet #~(delete-file-recursively "examples"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      ;; Chroma's lexers and styles are embedded XML files.
+      #:embed-files #~(list ".*\\.xml")
+      #:import-path "charm.land/glamour/v2"
+      ;; These compare highlighted code blocks with output from chroma
+      ;; 2.14; Guix's chroma 2.20 colours some tokens differently.
+      #:test-flags
+      #~(list "-skip" (string-append "^(TestTermRendererWriter|TestTermRenderer"
+                                     "|TestRenderHelpers"
+                                     "|TestWithChromaFormatterDefault"
+                                     "|TestWithChromaFormatterCustom)$"))
+      #:phases
+      #~(modify-phases %standard-phases
+          ;; The same for these subtests, which are one per file.
+          (add-before 'check 'remove-code-block-tests
+            (lambda* (#:key import-path #:allow-other-keys)
+              (with-directory-excursion (string-append "src/" import-path)
+                (for-each delete-file
+                          '("styles/examples/code_block.md"
+                            "testdata/issues/107.md"
+                            "testdata/issues/257.md"
+                            "testdata/issues/48.md"
+                            "testdata/issues/79.md"))))))))
+    (propagated-inputs
+     (list go-charm-land-lipgloss-v2
+           go-github-com-alecthomas-chroma-v2
+           go-github-com-charmbracelet-x-ansi
+           go-github-com-charmbracelet-x-exp-golden
+           go-github-com-charmbracelet-x-exp-slice
+           go-github-com-microcosm-cc-bluemonday
+           go-github-com-yuin-goldmark
+           go-github-com-yuin-goldmark-emoji
+           go-golang-org-x-text))
+    (home-page "https://github.com/charmbracelet/glamour")
+    (synopsis "Stylesheet-based Markdown rendering for terminal applications")
+    (description
+     "Glamour renders Markdown documents in ANSI-capable terminals, styled
+by a stylesheet.")
+    (license license:expat)))
+
+(define-public go-github-com-charmbracelet-x-editor
+  (package
+    (name "go-github-com-charmbracelet-x-editor")
+    (version "0.1.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/charmbracelet/x")
+             (commit (go-version->git-ref version #:subdir "editor"))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0dl09xqvffrv7hxhvq68kdrvkn4qgdxkic5c4sjc6c8xzs9j7bj9"))
+       (modules '((guix build utils)))
+       (snippet #~(delete-all-but "." "editor"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/charmbracelet/x/editor"
+      #:unpack-path "github.com/charmbracelet/x"))
+    (home-page "https://github.com/charmbracelet/x")
+    (synopsis "Open files in the user's text editor")
+    (description
+     "This package builds the command that opens a file in the editor named
+by @env{EDITOR}, optionally at a given line.")
+    (license license:expat)))
+
+(define-public go-github-com-muesli-gitcha
+  (package
+    (name "go-github-com-muesli-gitcha")
+    (version "0.3.0")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/muesli/gitcha")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "0726w3cg4c22jgh82dii6ygmwm5wsii660wra5xhgjmbqrr8i4pn"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/muesli/gitcha"
+      ;; It expects the source directory to be a Git repository.
+      #:test-flags #~(list "-skip" "TestGitRepoForPath")))
+    (propagated-inputs
+     (list go-github-com-sabhiram-go-gitignore))
+    (home-page "https://github.com/muesli/gitcha")
+    (synopsis "Find files in Git repositories")
+    (description
+     "Gitcha finds files in a Git repository or a directory tree and skips
+the ones the repository's @file{.gitignore} files exclude.")
+    (license license:expat)))
+
+(define-public go-github-com-muesli-go-app-paths
+  (package
+    (name "go-github-com-muesli-go-app-paths")
+    (version "0.2.2")
+    (source
+     (origin
+       (method git-fetch)
+       (uri (git-reference
+             (url "https://github.com/muesli/go-app-paths")
+             (commit (string-append "v" version))))
+       (file-name (git-file-name name version))
+       (sha256
+        (base32 "19g7fzyqg8d0nkb50h1rjk3q87v0yd1g9mh55ywgw85m5cji3w69"))))
+    (build-system go-build-system)
+    (arguments
+     (list
+      #:import-path "github.com/muesli/go-app-paths"
+      ;; They look up /etc/ssh/sshd_config and /usr/share/terminfo.
+      #:test-flags
+      #~(list "-skip" "^(TestConfigLookups|TestDataLookups)$")))
+    (propagated-inputs
+     (list go-github-com-mitchellh-go-homedir))
+    (home-page "https://github.com/muesli/go-app-paths")
+    (synopsis "Platform-specific paths for application data")
+    (description
+     "This package returns where an application keeps its configuration,
+data, cache and log files, following the XDG Base Directory specification on
+Unix.")
+    (license license:expat)))
