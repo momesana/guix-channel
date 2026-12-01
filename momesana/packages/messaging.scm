@@ -25,7 +25,7 @@
 (define-public element-desktop
   (package
     (inherit nongnu:element-desktop)
-    (version "1.12.35")
+    (version "1.12.36")
     (source
      (origin
        (method url-fetch)
@@ -33,4 +33,4 @@
                            "element-desktop/element-desktop_" version
                            "_amd64.deb"))
        (sha256
-        (base32 "14nwwrg1xdfagx4m6rg0k6l89i1sm1zrj5a8y2ixga6ws5i6azqm"))))))
+        (base32 "00z5zhj48sy8108wpg3krks7plkmgi33r851bgn37f60vv4jn1ln"))))))
