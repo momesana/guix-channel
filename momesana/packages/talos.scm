@@ -11,7 +11,7 @@
 (define-public talosctl
   (package
     (name "talosctl")
-    (version "1.14.6")
+    (version "1.14.7")
     (source
      (origin
        (method url-fetch)
@@ -19,7 +19,7 @@
                            version "/talosctl-linux-amd64"))
        (file-name name)
        (sha256
-        (base32 "11z9blv0nd9fk0ajd170gmcmy1lm8nrlk0zvwv5ykzvqfmzxxb0i"))))
+        (base32 "067vmjy5jmmdbd0cwr03x0p7gz5zwiinw9hb026z0y8dwa3fngc2"))))
     (build-system copy-build-system)
     (arguments
      (list #:install-plan ''(("talosctl" "bin/"))
