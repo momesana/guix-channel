@@ -30,7 +30,7 @@
 (define-public brave
   (package
     (name "brave")
-    (version "1.100.58")
+    (version "1.100.59")
     (source
      (origin
        (method url-fetch)
@@ -38,7 +38,7 @@
                            "pool/main/b/brave-browser/brave-browser_"
                            version "_amd64.deb"))
        (sha256
-        (base32 "19any5rx19yzhiarfj95w5yfbjq2wimq6k1jfwy38q7x9rk1x79d"))))
+        (base32 "0qbqn7f0zrrd871ci0hcdjipsmb2a26id35afjfsfx39qmbr5wpg"))))
     (build-system chromium-binary-build-system)
     (arguments
      (list
