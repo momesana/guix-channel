@@ -65,6 +65,31 @@ charts, which are templated sets of Kubernetes resources.  This package
 installs the statically linked binary published by the Helm project.")
     (license license:asl2.0)))
 
+(define-public kubeconform
+  (package
+    (name "kubeconform")
+    (version "0.8.0")
+    (source
+     (origin
+       (method url-fetch)
+       (uri (string-append "https://github.com/yannh/kubeconform/releases/download/v"
+                           version "/kubeconform-linux-amd64.tar.gz"))
+       (file-name (string-append name "-" version "-linux-amd64.tar.gz"))
+       (sha256
+        (base32 "10vq53n6ci6kwqd576lg4gzvfj1r2l9gkniyacl129hzyzxvzhlv"))))
+    (build-system copy-build-system)
+    (arguments
+     (list #:install-plan ''(("kubeconform" "bin/"))))
+    (supported-systems '("x86_64-linux"))
+    (home-page "https://github.com/yannh/kubeconform")
+    (synopsis "Kubernetes manifest validator")
+    (description
+     "@command{kubeconform} validates Kubernetes manifests against the
+OpenAPI schemas of a Kubernetes version and against JSON schemas of custom
+resources.  This package installs the statically linked binary published by
+the kubeconform project.")
+    (license license:asl2.0)))
+
 (define-public k9s
   (package
     (name "k9s")

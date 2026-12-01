@@ -47,6 +47,7 @@ checkout's top directory:
 | [fluxcd](#fluxcd) | 2.10.1 | ASL 2.0 | Command-line tool for Flux, the GitOps toolkit for Kubernetes | [fluxcd.io](https://fluxcd.io) |
 | [glow](#glow) | 3.0.0 | Expat | Render Markdown on the command line | [charmbracelet/glow](https://github.com/charmbracelet/glow) |
 | [k9s](#kubernetes) | 0.51.0 | ASL 2.0 | Terminal user interface for Kubernetes clusters | [k9scli.io](https://k9scli.io) |
+| [kubeconform](#kubernetes) | 0.8.0 | ASL 2.0 | Kubernetes manifest validator | [yannh/kubeconform](https://github.com/yannh/kubeconform) |
 | [kubectl](#kubernetes) | 1.36.7 | ASL 2.0 | Command-line tool for Kubernetes | [kubernetes.io](https://kubernetes.io) |
 | [kubernetes-helm](#kubernetes) | 4.3.2 | ASL 2.0 | Package manager for Kubernetes | [helm.sh](https://helm.sh) |
 | [niri](#niri) | 26.04 | GPL 3+ | Scrollable-tiling Wayland compositor | [niri-wm/niri](https://github.com/niri-wm/niri) |
