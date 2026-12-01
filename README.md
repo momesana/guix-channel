@@ -46,7 +46,7 @@ checkout's top directory:
 | [element-desktop](#messaging) | 1.12.36 | ASL 2.0 | Matrix collaboration client for desktop | [element.io](https://element.io/) |
 | [fluxcd](#fluxcd) | 2.10.1 | ASL 2.0 | Command-line tool for Flux, the GitOps toolkit for Kubernetes | [fluxcd.io](https://fluxcd.io) |
 | [k9s](#kubernetes) | 0.51.0 | ASL 2.0 | Terminal user interface for Kubernetes clusters | [k9scli.io](https://k9scli.io) |
-| [kubectl](#kubernetes) | 1.36.6 | ASL 2.0 | Command-line tool for Kubernetes | [kubernetes.io](https://kubernetes.io) |
+| [kubectl](#kubernetes) | 1.36.7 | ASL 2.0 | Command-line tool for Kubernetes | [kubernetes.io](https://kubernetes.io) |
 | [kubernetes-helm](#kubernetes) | 4.3.2 | ASL 2.0 | Package manager for Kubernetes | [helm.sh](https://helm.sh) |
 | [niri](#niri) | 26.04 | GPL 3+ | Scrollable-tiling Wayland compositor | [niri-wm/niri](https://github.com/niri-wm/niri) |
 | [quickshell-host](#host) | 0.3.2 | LGPL 3 | QtQuick-based desktop shell toolkit | [quickshell.outfoxxed.me](https://quickshell.outfoxxed.me) |

@@ -14,7 +14,7 @@
 (define-public kubectl
   (package
     (name "kubectl")
-    (version "1.36.6")
+    (version "1.36.7")
     (source
      (origin
        (method url-fetch)
@@ -22,7 +22,7 @@
                            "/bin/linux/amd64/kubectl"))
        (file-name name)
        (sha256
-        (base32 "0d16ia3620kngka5vgiqwwjpf0ldap870x1hjav654nw55kqp099"))))
+        (base32 "09id79cckq4zpyqnszw4czyds03b0m8kr6snzsbphx0476s9d3xh"))))
     (build-system copy-build-system)
     (arguments
      (list #:install-plan ''(("kubectl" "bin/"))
