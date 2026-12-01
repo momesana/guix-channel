@@ -418,7 +418,9 @@ publishes; return how it was checked."
      . "telegram: update the submodule pins in %telegram-submodules to those
     at the new tag (git ls-tree -r vVERSION), with their hashes; check
     Telegram/build/prepare/prepare.py for the tlottie, wallet-engine and
-    desktop-app/patches commits tdesktop-rust uses")))
+    desktop-app/patches commits tdesktop-rust uses; if twidget changed,
+    regenerate the crates of telegram-widget-helper-rust from its
+    rust/Cargo.lock")))
 
 
 ;;;

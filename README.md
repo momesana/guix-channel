@@ -54,7 +54,7 @@ checkout's top directory:
 | [solaar](#solaar) | 1.1.20 | GPL 2 | Linux devices manager for the Logitech Unifying Receiver | [pwr-solaar.github.io](https://pwr-solaar.github.io/Solaar/) |
 | [talhelper](#talos) | 3.1.17 | Modified BSD | Generate Talos Linux machine configurations | [budimanjojo.github.io](https://budimanjojo.github.io/talhelper/) |
 | [talosctl](#talos) | 1.14.7 | MPL 2.0 | Command-line tool for Talos Linux | [talos.dev](https://www.talos.dev) |
-| [telegram-desktop](#telegram) | 7.4.5 | LGPL 3, GPL 3+ | Telegram Desktop | [desktop.telegram.org](https://desktop.telegram.org/) |
+| [telegram-desktop](#telegram) | 7.4.7 | LGPL 3, GPL 3+ | Telegram Desktop | [desktop.telegram.org](https://desktop.telegram.org/) |
 <!-- package table: end -->
 
 Libraries are left out; `etc/update-readme` regenerates the table, and
@@ -113,7 +113,10 @@ Brave publishes a stable release about every five days;
 `telegram-desktop`, newer than Guix's. This version of Telegram Desktop
 links Rust libraries (the tlottie Lottie renderer and the TON wallet core); they
 are built as one static library, `tdesktop-rust`, like upstream's Linux
-build does. Their crate sources are in
+build does. TelegramWidgetHelper, the sandboxed process that renders
+widgets, links a third one, `telegram-widget-helper-rust`: twidget's helper
+with the Nova JavaScript engine, which upstream builds with cargo from
+within CMake. Their crate sources are in
 [rust-crates](momesana/packages/rust-crates.scm).
 
 It uses kimageformats without its RAW plugin. LibRaw recognises some

@@ -570,6 +570,14 @@
   (crate-source "percent-encoding" "2.3.2"
                 "083jv1ai930azvawz2khv7w73xh8mnylk7i578cifndjn5y64kwv"))
 
+(define rust-phf-0.13.1
+  (crate-source "phf" "0.13.1"
+                "1pzswx5gdglgjgp4azyzwyr4gh031r0kcnpqq6jblga72z3jsmn1"))
+
+(define rust-phf-shared-0.13.1
+  (crate-source "phf_shared" "0.13.1"
+                "0rpjchnswm0x5l4mz9xqfpw0j4w68sjvyqrdrv13h7lqqmmyyzz5"))
+
 (define rust-pin-project-lite-0.2.17
   (crate-source "pin-project-lite" "0.2.17"
                 "1kfmwvs271si96zay4mm8887v5khw0c27jc9srw1a75ykvgj54x8"))
@@ -666,6 +674,10 @@
   (crate-source "semver" "1.0.28"
                 "1kaimrpy876bcgi8bfj0qqfxk77zm9iz2zhn1hp9hj685z854y4a"))
 
+(define rust-seq-macro-0.3.6
+  (crate-source "seq-macro" "0.3.6"
+                "1k4sshn0x2i6a9g97sy5jl7ghlqgmmh3n76aj3rrjwxy1x0i3iqv"))
+
 (define rust-serde-1.0.229
   (crate-source "serde" "1.0.229"
                 "1fp04fq4a79bpm61xz1zy0pbz4kpc7d771zii1k3inmszq55jj21"))
@@ -758,6 +770,10 @@
   (crate-source "syn" "2.0.119"
                 "15vjy620l91a3q4n4f4gzhnflmdr6pnm38v2m6cpk86i8av32a47"))
 
+(define rust-syn-3.0.10
+  (crate-source "syn" "3.0.10"
+                "0ygaz8ccgap0vb0faifk1xv1p2sayg490r038fab1c57lfzcrsaa"))
+
 (define rust-syn-3.0.3
   (crate-source "syn" "3.0.3"
                 "18srnql3cd39j9q6hf1az02p67rlr1rf6njx9zx4vxj9i3jvmsak"))
@@ -805,6 +821,10 @@
 (define rust-tinystr-0.8.5
   (crate-source "tinystr" "0.8.5"
                 "06l0g5wy57a43bd1qvk92xd5dpnz3qk949vbx3wmhk8m73141j5b"))
+
+(define rust-tinyvec-1.13.3
+  (crate-source "tinyvec" "1.13.3"
+                "1vphg4gnlpykjy5h4v7r8nl38ij4zr9qyh7qd34ddvwjyqaa6g7x"))
 
 (define rust-toml-1.1.4+spec-1.1.0
   (crate-source "toml" "1.1.4+spec-1.1.0"
@@ -1021,6 +1041,10 @@
 (define rust-wyz-0.5.1
   (crate-source "wyz" "0.5.1"
                 "1vdrfy7i2bznnzjdl9vvrzljvs4s3qm8bnlgqwln6a941gy61wq5"))
+
+(define rust-xsum-0.1.6
+  (crate-source "xsum" "0.1.6"
+                "1nrjqvcvh6v9xdzw18z8v16bk7wcpj3r1s5s2i9gm0kaasjx6dq6"))
 
 (define rust-yoke-0.8.4
   (crate-source "yoke" "0.8.4"
@@ -1283,6 +1307,24 @@
                        rust-zerovec-0.11.9
                        rust-zerovec-derive-0.11.7
                        rust-zmij-1.0.23))
+  (telegram-widget-helper-rust =>
+                               (list rust-autocfg-1.5.1
+                                     rust-num-integer-0.1.47
+                                     rust-phf-0.13.1
+                                     rust-phf-shared-0.13.1
+                                     rust-proc-macro2-1.0.107
+                                     rust-quote-1.0.47
+                                     rust-rustc-hash-2.1.3
+                                     rust-seq-macro-0.3.6
+                                     rust-serde-1.0.229
+                                     rust-serde-core-1.0.229
+                                     rust-serde-derive-1.0.229
+                                     rust-siphasher-1.0.4
+                                     rust-syn-2.0.119
+                                     rust-syn-3.0.10
+                                     rust-tinyvec-1.13.3
+                                     rust-unicode-ident-1.0.27
+                                     rust-xsum-0.1.6))
   (uniffi-bindgen-cpp =>
                       (list rust-anstream-1.0.0
                             rust-anstyle-1.0.14

@@ -14,7 +14,7 @@
   #:use-module (ice-9 match)
   #:export (telegram-desktop))
 
-(define %telegram-version "7.4.5")
+(define %telegram-version "7.4.7")
 
 (define* (telegram-origin name url commit hash #:key (patches '()))
   (origin
@@ -40,19 +40,19 @@
   `(("cmake"
      ,(telegram-origin
        "cmake-helpers" "https://github.com/desktop-app/cmake_helpers.git"
-       "8080200d61af9b2e4f72e80fca0a5176b2dd8049"
-       "1sisvs899b1ys8vqx2qcwa5v3hd06rnfgshm52lz06c602ddrvic"
+       "58ed1ba6c41f8ecd5965b130e3ba0eb4f1eb7fb9"
+       "0c7frhix29g25awmkv85znvgr6iqnrbrhvnv49h5rvgxf58pb891"
        #:patches (search-patches "telegram-desktop-unbundle-cppgir.patch")))
     ("Telegram/codegen"
      ,(telegram-origin
        "codegen" "https://github.com/desktop-app/codegen.git"
-       "dbd1d53137cd581cfdbeebe93bcaf54abf55ec74"
-       "0slsdpc28zxdgddd6z1i3028v5pgsrsdwz26idk15950jjwbc3nh"))
+       "0696d380eceb19c64faeb3948f958c6bad655d04"
+       "10py05f7l76dh621s2w1kd4ijjn3iyak4nfy5a1gqgyqrr307lq6"))
     ("Telegram/lib_base"
      ,(telegram-origin
        "lib-base" "https://github.com/desktop-app/lib_base.git"
-       "f224f12040eea81c06b83c9aa651e80b14b4dc3a"
-       "10y0cq02mq3s0qnz12hdxwsgk9icdzjyx73hb0mxrzn9qxp0p83s"))
+       "d3701cfd730f5463e441ec5bdc9ab78d0f0a6ef9"
+       "1s54ryc3ilv449f4mvny6ayk85vv7b37blcklj02gnpb5h1w3jlv"))
     ("Telegram/lib_crl"
      ,(telegram-origin
        "lib-crl" "https://github.com/desktop-app/lib_crl.git"
@@ -97,8 +97,8 @@
     ("Telegram/lib_ui"
      ,(telegram-origin
        "lib-ui" "https://github.com/desktop-app/lib_ui.git"
-       "562381f7537c60a2bec7b0fea37bdb14392bfbf3"
-       "1pzpm0r9npf9c8xdgvxg0dqr8lb0j5q0iv0pwg7p1i1n3qqy5a1q"
+       "b635328ff739f38c495601b5fc5e03688210143d"
+       "1qidaccas4jhnshgaf5v5rrayfdbh67irzlvbqn34v4iji2d5f5w"
        #:patches (list (local-file "lib-ui-qt-6.9-compat.patch"))))
     ("Telegram/lib_webrtc"
      ,(telegram-origin
@@ -108,8 +108,8 @@
     ("Telegram/lib_webview"
      ,(telegram-origin
        "lib-webview" "https://github.com/desktop-app/lib_webview.git"
-       "a87346831e459e850f3cdaedf93bbb636e2b032f"
-       "1izx23wx0d67n7v6rl1jdybjzcxzk54wf3lvl4k4vklrxamb9xmh"))
+       "ca76a520777531bdb1c935fcc3e1fb469b54b0ed"
+       "1jdw5iq22594j31l7h5rcv8rnbfy9mfkvwphzvp58wczrj66i1gg"))
     ("Telegram/ThirdParty/cld3"
      ,(telegram-origin
        "cld3" "https://github.com/google/cld3.git"
@@ -128,8 +128,13 @@
     ("Telegram/ThirdParty/MicroTeX"
      ,(telegram-origin
        "microtex" "https://github.com/desktop-app/MicroTeX.git"
-       "61aaa7cc354de91d5898ffb0b2a6c62628d9a76f"
-       "1isplcrdwyadlgz251817096y793cnmqms3ial36hvbigjq60qf4"))
+       "6d0b5c8e26d7958fe15a422a2a76005d9d99225b"
+       "11bw9gdd5anfs4hp3hgfbvy0a92207ll1l7z2m66gn92vq3d9hpk"))
+    ("Telegram/ThirdParty/nova-safe"
+     ,(telegram-origin
+       "nova-safe" "https://github.com/TelegramMessenger/nova-safe.git"
+       "a0d05eaabffd719627c9e7304604d60af04acb32"
+       "05v42pa34v49pjn0xjiwnmkyr5nf8zd9jm25jdfbn2dlhh6xbrfy"))
     ("Telegram/ThirdParty/tgcalls"
      ,(telegram-origin
        "tgcalls" "https://github.com/TelegramMessenger/tgcalls.git"
@@ -143,13 +148,13 @@
     ("Telegram/ThirdParty/twidget"
      ,(telegram-origin
        "twidget" "https://github.com/TelegramMessenger/twidget.git"
-       "65b031a4f60c1465cbd56a62b7435bc0f57f9fcd"
-       "11jxr3bca1hxa6qml8zbwpclqw0dxgz3ckfsq6rqzmsqwwdsv965"))
+       "949af67bde68476b57759fb3defd3ff9a6827bcd"
+       "0qi8piqppl57xcqq9jzz8b4hpiwvid5mjalj5sn6l2sbmynlv3f2"))
     ("Telegram/ThirdParty/widget-sandbox"
      ,(telegram-origin
        "widget-sandbox" "https://github.com/TelegramMessenger/widget-sandbox.git"
-       "a6cf612b9bab02308ad3b1d4eb13d15c17a137c9"
-       "0dm5cx3i05x5y691b65nizj4zzh41bxg03rcmirmz5skl8s6109c"))
+       "e0b6a039729b2cdd2fc8a12aa013d9c367801c79"
+       "0wyhbamb46qqabydq4jals08a9k1zbp1gs4nlsh6gixw57d01pqx"))
     ;; A submodule of widget-sandbox.
     ("Telegram/ThirdParty/widget-sandbox/packages/ios/Sources/CQuickJS/quickjs"
      ,(telegram-origin
@@ -215,12 +220,12 @@ UniFFI.  This copy is the one vendored by wallet-engine.")
                 (method url-fetch)
                 (uri (string-append
                       "https://raw.githubusercontent.com/desktop-app/patches/"
-                      "23d349a3ff09dbc1fa8127ce39ba9223de0edf21"
+                      "b6ab1d68dcb0ddff1f03628c110efc24db123c87"
                       "/wallet-engine.patch"))
                 (file-name "wallet-engine-for-telegram-desktop.patch")
                 (sha256
                  (base32
-                  "1mjwirpmvphyzjw42yvmylyc9nkfidwi9bdvzznvyi3515wzr8k7")))))))
+                  "1zicpq7jyndhdbhbn179s04i6jyzx9awzj0kpa3dwmp0fwsdxp27")))))))
     (build-system cargo-build-system)
     (arguments
      (list
@@ -280,6 +285,68 @@ the TON wallet core, into the single static library Telegram Desktop links,
 along with their C and C++ interfaces.")
     (license (list license:expat license:asl2.0))))
 
+;; The Rust library of TelegramWidgetHelper, which upstream builds with cargo
+;; from within CMake: twidget's helper with the Nova JavaScript engine from
+;; nova-safe and crates from widget-sandbox, found by relative paths.
+(define (telegram-submodule path)
+  (match (assoc-ref %telegram-submodules path)
+    ((origin) origin)))
+
+(define telegram-widget-helper-rust
+  (package
+    (name "telegram-widget-helper-rust")
+    (version %telegram-version)
+    (source (telegram-submodule "Telegram/ThirdParty/twidget"))
+    (build-system cargo-build-system)
+    (arguments
+     (list
+      #:rust rust-1.96
+      #:install-source? #f
+      #:tests? #f
+      #:phases
+      #~(modify-phases %standard-phases
+          (add-after 'unpack 'add-sibling-sources
+            (lambda _
+              (let ((source (getcwd)))
+                (chdir "..")
+                (rename-file source "twidget")
+                (copy-recursively
+                 #$(telegram-submodule "Telegram/ThirdParty/nova-safe")
+                 "nova-safe")
+                (copy-recursively
+                 #$(telegram-submodule "Telegram/ThirdParty/widget-sandbox")
+                 "widget-sandbox")
+                (for-each make-file-writable (find-files "."))
+                (chdir "twidget/rust"))))
+          (replace 'build
+            ;; As build_widget_helper_rust.cmake does.
+            (lambda _
+              (invoke "cargo" "rustc" "--offline" "--release"
+                      "--package" "twidget_helper_ffi" "--lib"
+                      "--crate-type" "staticlib"
+                      "--config" "profile.release.overflow-checks=true"
+                      "--config" "profile.release.lto=true")))
+          (delete 'package)
+          (replace 'install
+            (lambda _
+              (install-file "target/release/libtwidget_helper_ffi.a"
+                            (string-append #$output "/lib"))
+              (copy-recursively "crates/helper_ffi/include"
+                                (string-append #$output "/include")))))))
+    (inputs (cargo-inputs 'telegram-widget-helper-rust
+                          #:module '(momesana packages rust-crates)))
+    (home-page "https://github.com/TelegramMessenger/twidget")
+    (synopsis "Rust library of Telegram Desktop's widget helper")
+    (description
+     "This package provides the static library that TelegramWidgetHelper,
+the sandboxed process rendering Telegram widgets, links: twidget's helper
+with the Nova JavaScript engine.")
+    ;; twidget is BSD-3, nova-safe MPL 2.0 with MIT, Apache 2.0 and Unicode
+    ;; code vendored.  widget-sandbox, whose crates it links too, states no
+    ;; license.
+    (license (list license:bsd-3 license:mpl2.0 license:expat
+                   license:asl2.0 license:unicode))))
+
 ;; LibRaw recognises some headerless camera files by their size alone,
 ;; so kimageformats' RAW plugin claims any image of such a size and
 ;; Telegram shows it as noise.  Telegram passes images without a file
@@ -302,12 +369,39 @@ along with their C and C++ interfaces.")
              (commit (string-append "v" version))))
        (file-name (git-file-name "telegram-desktop" version))
        (sha256
-        (base32 "1z14hig6vp941zl7cvz9zpdbln3x39iavry94js44wxnw6pw3wlv"))))
+        (base32 "16l8hapcr320l0zv3zq4mn8cf3c76d3ixza5qz81sk9xl71jaw28"))))
     (arguments
      (substitute-keyword-arguments
          (package-arguments upstream:telegram-desktop)
        ((#:phases phases)
         #~(modify-phases #$phases
+            (add-after 'unpack-additional-sources 'use-widget-helper-rust
+              ;; Link the prebuilt library instead of running cargo.
+              (lambda _
+                (call-with-output-file
+                    "Telegram/cmake/lib_widget_helper_rust.cmake"
+                  (lambda (port)
+                    (format port "\
+add_library(lib_widget_helper_rust_static STATIC IMPORTED GLOBAL)
+set_target_properties(lib_widget_helper_rust_static PROPERTIES
+    IMPORTED_LOCATION ~a/lib/libtwidget_helper_ffi.a)
+add_library(lib_widget_helper_rust INTERFACE)
+add_library(tdesktop::lib_widget_helper_rust ALIAS lib_widget_helper_rust)
+target_link_libraries(lib_widget_helper_rust
+    INTERFACE lib_widget_helper_rust_static ${CMAKE_DL_LIBS} m)
+target_include_directories(lib_widget_helper_rust
+    INTERFACE ~a/include)
+"
+                            #$telegram-widget-helper-rust
+                            #$telegram-widget-helper-rust)))))
+            (add-after 'qt-wrap 'unwrap-widget-helper
+              ;; Telegram starts the sandboxed helper with only TZ set;
+              ;; it needs neither Qt nor GTK, so drop their wrapper.
+              (lambda _
+                (with-directory-excursion
+                    (string-append #$output "/libexec/TelegramDesktop")
+                  (rename-file ".TelegramWidgetHelper-real"
+                               "TelegramWidgetHelper"))))
             (replace 'unpack-additional-sources
               (lambda _
                 (for-each make-file-writable (find-files "."))
@@ -323,4 +417,4 @@ along with their C and C++ interfaces.")
      (modify-inputs (package-inputs upstream:telegram-desktop)
        (delete "rlottie-for-telegram-desktop")
        (replace "kimageformats" kimageformats-without-raw)
-       (append libfido2 tdesktop-rust)))))
+       (append libfido2 tdesktop-rust telegram-widget-helper-rust)))))
