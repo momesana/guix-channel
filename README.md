@@ -144,9 +144,10 @@ nonguix catches up, they can be removed.
 
 ## [kubernetes](momesana/packages/kubernetes.scm)
 
-`kubectl`, `kubernetes-helm` (Guix's `helm` is a synthesizer), `k9s` and
-`cilium-cli`. kubectl supports API servers only within one minor version of
-its own, and Guix's lags behind.
+`kubectl`, `kubernetes-helm` (Guix's `helm` is a synthesizer), `k9s`,
+`cilium-cli` and `kubeconform`, which validates manifests against the
+Kubernetes and custom resources' schemas. kubectl supports API servers only
+within one minor version of its own, and Guix's lags behind.
 
 ## [talos](momesana/packages/talos.scm)
 
