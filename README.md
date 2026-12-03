@@ -37,7 +37,6 @@ checkout's top directory:
 | Package | Version | License | Description | Upstream |
 | ------- | ------- | ------- | ----------- | -------- |
 | [amtterm](#amtterm) | 1.8 | GPL 2+ | Serial-over-LAN and IDE redirection client for Intel AMT | [kraxel/amtterm](https://github.com/kraxel/amtterm) |
-| [ansible-lint](#ansible) | 26.11.1 | GPL 3+ | Linter for Ansible playbooks, roles and collections | [ansible/ansible-lint](https://github.com/ansible/ansible-lint) |
 | [brave](#brave) | 1.100.59 | MPL 2.0 | Chromium-based web browser with built-in ad and tracker blocking | [brave.com](https://brave.com/) |
 | [cilium-cli](#kubernetes) | 0.20.3 | ASL 2.0 | Command-line tool for Cilium | [cilium/cilium-cli](https://github.com/cilium/cilium-cli) |
 | [dank-material-shell-qml](#dms) | 2.1.2 | Expat | Quickshell-based desktop shell for Wayland compositors | [duxlabs-dev/dux-shell](https://github.com/duxlabs-dev/dux-shell) |
@@ -52,8 +51,6 @@ checkout's top directory:
 | [kubectl](#kubernetes) | 1.36.7 | ASL 2.0 | Command-line tool for Kubernetes | [kubernetes.io](https://kubernetes.io) |
 | [kubernetes-helm](#kubernetes) | 4.3.2 | ASL 2.0 | Package manager for Kubernetes | [helm.sh](https://helm.sh) |
 | [niri](#niri) | 26.04 | GPL 3+ | Scrollable-tiling Wayland compositor | [niri-wm/niri](https://github.com/niri-wm/niri) |
-| [python-ansible-compat](#ansible) | 26.11.1 | Expat | Compatibility layer for Ansible tools | [ansible/ansible-compat](https://github.com/ansible/ansible-compat) |
-| [python-subprocess-tee](#ansible) | 0.4.2 | Expat | subprocess.run replacement that tees the output | [pycontribs/subprocess-tee](https://github.com/pycontribs/subprocess-tee) |
 | [quickshell-host](#host) | 0.3.2 | LGPL 3 | QtQuick-based desktop shell toolkit | [quickshell.outfoxxed.me](https://quickshell.outfoxxed.me) |
 | [signal-desktop](#messaging) | 8.36.0 | AGPL 3 | Private messenger using the Signal protocol | [signal.org](https://signal.org/) |
 | [solaar](#solaar) | 1.1.20 | GPL 2 | Linux devices manager for the Logitech Unifying Receiver | [pwr-solaar.github.io](https://pwr-solaar.github.io/Solaar/) |
@@ -162,15 +159,6 @@ generates a Talos cluster's machine configurations.
 Like the kubernetes and talos packages, it installs the statically linked
 upstream release binary, which runs unmodified on Guix System; building
 from source would mean packaging several hundred Go modules.
-
-## [ansible](momesana/packages/ansible.scm)
-
-`ansible-lint` and its two dependencies Guix lacks, `python-ansible-compat`
-and `python-subprocess-tee`. ansible-lint requires cryptography 46, but
-doesn't use it itself, so Guix's older one does. Its test suite installs
-collections from Ansible Galaxy first, so the build lints a good and a bad
-playbook instead. Run it with `--offline` (or `offline: true` in
-`.ansible-lint`), or it installs the collections a project requires.
 
 ## [solaar](momesana/packages/solaar.scm)
 
